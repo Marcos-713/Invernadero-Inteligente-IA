@@ -1,0 +1,4 @@
+arduino/arduino.secrets.h
+__pycache__/
+*.pyc
+.env

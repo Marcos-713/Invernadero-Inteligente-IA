@@ -1,0 +1,676 @@
+[
+    {
+        "id": "a0f18e1a9e9e55cd",
+        "type": "tab",
+        "label": "Flujo 3",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "8f573ea61e8db8c9",
+        "type": "mqtt in",
+        "z": "a0f18e1a9e9e55cd",
+        "name": "MQTT Sensores",
+        "topic": "invernadero/sensores",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "mqtt_broker",
+        "nl": false,
+        "rap": false,
+        "inputs": 0,
+        "x": 180,
+        "y": 160,
+        "wires": [
+            [
+                "4efc0de26502f7d1",
+                "a2635dfc012f509d"
+            ]
+        ]
+    },
+    {
+        "id": "4efc0de26502f7d1",
+        "type": "function",
+        "z": "a0f18e1a9e9e55cd",
+        "name": "Dividir sensores",
+        "func": "let datos = msg.payload;\nlet mensajes = [\n    { topic: \"Temperatura\", payload: datos.temperatura },\n    { topic: \"Humedad\", payload: datos.humedad },\n    { topic: \"Humedad del Suelo\", payload: datos.humedadSuelo },\n    { topic: \"CO2\", payload: datos.co2 }\n];\nreturn mensajes;",
+        "outputs": 4,
+        "x": 440,
+        "y": 160,
+        "wires": [
+            [
+                "dcea8b7d69f54e61"
+            ],
+            [
+                "3fbc058cc4cbd925"
+            ],
+            [
+                "9b07ddfa78de7ac4"
+            ],
+            [
+                "2576c22726d43285"
+            ]
+        ]
+    },
+    {
+        "id": "a2635dfc012f509d",
+        "type": "function",
+        "z": "a0f18e1a9e9e55cd",
+        "name": "Filtrar datos válidos para DB",
+        "func": "// Obtener la última vez que insertamos\nlet lastInsert = context.get('lastInsert') || 0;\nlet now = Date.now(); // tiempo actual en ms\n\nif (now - lastInsert >= 30000) { // 30 segundos\n    msg.payload.timestamp = new Date();\n    msg.params = [\n        msg.payload.timestamp,\n        msg.payload.temperatura,\n        msg.payload.humedad,\n        msg.payload.humedadSuelo,\n        msg.payload.co2\n    ];\n    // Guardamos la hora de este insert\n    context.set('lastInsert', now);\n    return msg;\n} else {\n    // No hacemos insert\n    return null;\n}",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 440,
+        "y": 240,
+        "wires": [
+            [
+                "d17179d8651c6b8b"
+            ]
+        ]
+    },
+    {
+        "id": "d17179d8651c6b8b",
+        "type": "postgresql",
+        "z": "a0f18e1a9e9e55cd",
+        "name": "Insertar lectura",
+        "query": "INSERT INTO lecturas (timestamp, temperatura, humedad, humedad_suelo, co2) \nVALUES ($1, $2, $3, $4, $5)\nON CONFLICT (timestamp) DO NOTHING;",
+        "postgreSQLConfig": "1af1bd18720f12fe",
+        "split": false,
+        "rowsPerMsg": "",
+        "outputs": 0,
+        "x": 680,
+        "y": 260,
+        "wires": []
+    },
+    {
+        "id": "dcea8b7d69f54e61",
+        "type": "ui_chart",
+        "z": "a0f18e1a9e9e55cd",
+        "name": "Temperatura",
+        "group": "dashboard_group1",
+        "order": 1,
+        "width": 6,
+        "height": 4,
+        "label": "Temperatura (°C)",
+        "chartType": "line",
+        "legend": "false",
+        "xformat": "HH:mm:ss",
+        "interpolate": "linear",
+        "nodata": "",
+        "dot": false,
+        "ymin": "0",
+        "ymax": "50",
+        "removeOlder": 1,
+        "removeOlderPoints": "100",
+        "removeOlderUnit": "3600",
+        "cutout": "",
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#ff0000",
+            "#000000",
+            "#000000",
+            "#000000",
+            "#000000",
+            "#000000",
+            "#000000",
+            "#000000",
+            "#000000"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 670,
+        "y": 100,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "3fbc058cc4cbd925",
+        "type": "ui_chart",
+        "z": "a0f18e1a9e9e55cd",
+        "name": "Humedad",
+        "group": "dashboard_group1",
+        "order": 2,
+        "width": 6,
+        "height": 4,
+        "label": "Humedad (%)",
+        "chartType": "line",
+        "legend": "false",
+        "xformat": "HH:mm:ss",
+        "interpolate": "linear",
+        "ymin": "0",
+        "ymax": "100",
+        "removeOlder": 1,
+        "removeOlderPoints": "100",
+        "removeOlderUnit": "3600",
+        "colors": [
+            "#0000FF"
+        ],
+        "outputs": 1,
+        "x": 670,
+        "y": 140,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "9b07ddfa78de7ac4",
+        "type": "ui_chart",
+        "z": "a0f18e1a9e9e55cd",
+        "name": "Humedad del Suelo",
+        "group": "dashboard_group1",
+        "order": 3,
+        "width": 6,
+        "height": 4,
+        "label": "Humedad del Suelo (%)",
+        "chartType": "line",
+        "legend": "false",
+        "xformat": "HH:mm:ss",
+        "interpolate": "linear",
+        "ymin": "0",
+        "ymax": "100",
+        "removeOlder": 1,
+        "removeOlderPoints": "100",
+        "removeOlderUnit": "3600",
+        "colors": [
+            "#008000"
+        ],
+        "outputs": 1,
+        "x": 690,
+        "y": 180,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "2576c22726d43285",
+        "type": "ui_chart",
+        "z": "a0f18e1a9e9e55cd",
+        "name": "CO2",
+        "group": "dashboard_group1",
+        "order": 4,
+        "width": 6,
+        "height": 4,
+        "label": "CO₂ (ppm)",
+        "chartType": "line",
+        "legend": "false",
+        "xformat": "HH:mm:ss",
+        "interpolate": "linear",
+        "removeOlder": 1,
+        "removeOlderPoints": "100",
+        "removeOlderUnit": "3600",
+        "colors": [
+            "#FFA500"
+        ],
+        "outputs": 1,
+        "x": 670,
+        "y": 220,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "36e94bdcf005070b",
+        "type": "inject",
+        "z": "a0f18e1a9e9e55cd",
+        "name": "Actualizar tabla cada 5s",
+        "props": [],
+        "repeat": "5",
+        "once": true,
+        "onceDelay": "2",
+        "topic": "",
+        "x": 200,
+        "y": 360,
+        "wires": [
+            [
+                "96cad137f5fff6e4"
+            ]
+        ]
+    },
+    {
+        "id": "96cad137f5fff6e4",
+        "type": "postgresql",
+        "z": "a0f18e1a9e9e55cd",
+        "name": "Leer últimas 20",
+        "query": "SELECT * FROM lecturas ORDER BY timestamp DESC LIMIT 20;",
+        "postgreSQLConfig": "1af1bd18720f12fe",
+        "split": false,
+        "rowsPerMsg": "",
+        "outputs": 1,
+        "x": 420,
+        "y": 360,
+        "wires": [
+            [
+                "dbead09ce56b2842"
+            ]
+        ]
+    },
+    {
+        "id": "dbead09ce56b2842",
+        "type": "function",
+        "z": "a0f18e1a9e9e55cd",
+        "name": "Formatear para tabla",
+        "func": "msg.payload = msg.payload.map(item => ({\n    Timestamp: new Date(item.timestamp).toLocaleString(),\n    Temperatura: item.temperatura,\n    Humedad: item.humedad,\n    'Humedad del Suelo': item.humedad_suelo,\n    'CO2 (ppm)': item.co2\n}));\nreturn msg;",
+        "outputs": 1,
+        "x": 670,
+        "y": 360,
+        "wires": [
+            [
+                "6585f24ab1673e4c"
+            ]
+        ]
+    },
+    {
+        "id": "6585f24ab1673e4c",
+        "type": "ui_table",
+        "z": "a0f18e1a9e9e55cd",
+        "group": "dashboard_group2",
+        "name": "Tabla últimas lecturas",
+        "order": 1,
+        "width": "12",
+        "height": "9",
+        "columns": [
+            {
+                "field": "Timestamp",
+                "title": "Timestamp",
+                "width": "180",
+                "align": "left",
+                "formatter": "plaintext",
+                "formatterParams": {
+                    "target": "_blank"
+                }
+            },
+            {
+                "field": "Temperatura",
+                "title": "Temperatura (°C)",
+                "width": "100",
+                "align": "left",
+                "formatter": "plaintext",
+                "formatterParams": {
+                    "target": "_blank"
+                }
+            },
+            {
+                "field": "Humedad",
+                "title": "Humedad (%)",
+                "width": "100",
+                "align": "left",
+                "formatter": "plaintext",
+                "formatterParams": {
+                    "target": "_blank"
+                }
+            },
+            {
+                "field": "Humedad del Suelo",
+                "title": "Humedad del Suelo (%)",
+                "width": "120",
+                "align": "left",
+                "formatter": "plaintext",
+                "formatterParams": {
+                    "target": "_blank"
+                }
+            },
+            {
+                "field": "CO2 (ppm)",
+                "title": "CO₂ (ppm)",
+                "width": "100",
+                "align": "left",
+                "formatter": "plaintext",
+                "formatterParams": {
+                    "target": "_blank"
+                }
+            }
+        ],
+        "outputs": 0,
+        "cts": false,
+        "x": 900,
+        "y": 360,
+        "wires": []
+    },
+    {
+        "id": "ui_button_export_csv",
+        "type": "ui_button",
+        "z": "a0f18e1a9e9e55cd",
+        "name": "Botón Exportar CSV",
+        "group": "dashboard_group2",
+        "order": 2,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "label": "Exportar CSV",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "mdi-file-download",
+        "payload": "true",
+        "payloadType": "bool",
+        "topic": "export_csv",
+        "topicType": "str",
+        "x": 180,
+        "y": 440,
+        "wires": [
+            [
+                "postgres_export_csv"
+            ]
+        ]
+    },
+    {
+        "id": "csv_node",
+        "type": "csv",
+        "z": "a0f18e1a9e9e55cd",
+        "name": "Convertir a CSV",
+        "sep": ",",
+        "hdrin": true,
+        "hdrout": "true",
+        "multi": "one",
+        "ret": "\\n",
+        "temp": "",
+        "skip": 0,
+        "strings": true,
+        "include_empty_strings": false,
+        "include_null_values": false,
+        "x": 860,
+        "y": 440,
+        "wires": [
+            [
+                "file_csv"
+            ]
+        ]
+    },
+    {
+        "id": "file_csv",
+        "type": "file",
+        "z": "a0f18e1a9e9e55cd",
+        "name": "Guardar CSV",
+        "filename": "C:/Users/Usuario dell/Downloads/invernadero.csv",
+        "filenameType": "str",
+        "appendNewline": false,
+        "createDir": false,
+        "overwriteFile": true,
+        "encoding": "none",
+        "x": 1060,
+        "y": 440,
+        "wires": [
+            [
+                "fbc79786ca195107"
+            ]
+        ]
+    },
+    {
+        "id": "ui_toast",
+        "type": "ui_toast",
+        "z": "a0f18e1a9e9e55cd",
+        "position": "dialog",
+        "displayTime": "3000",
+        "highlight": "",
+        "sendall": true,
+        "outputs": 1,
+        "ok": "OK",
+        "cancel": "Cancel",
+        "raw": false,
+        "className": "",
+        "topic": "",
+        "name": "Notificación CSV guardado",
+        "x": 1320,
+        "y": 500,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "fbc79786ca195107",
+        "type": "function",
+        "z": "a0f18e1a9e9e55cd",
+        "name": "Funcion para CSV",
+        "func": "msg.payload = \"CSV guardado correctamente\";\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1070,
+        "y": 500,
+        "wires": [
+            [
+                "ui_toast"
+            ]
+        ]
+    },
+    {
+        "id": "format_csv",
+        "type": "function",
+        "z": "a0f18e1a9e9e55cd",
+        "name": "Formatear CSV",
+        "func": "msg.payload = msg.payload.map(item => ({\n    Timestamp: new Date(item.timestamp).toLocaleString(),\n    Temperatura: item.temperatura,\n    Humedad: item.humedad,\n    'Humedad del Suelo': item.humedad_suelo,\n    'CO2 (ppm)': item.co2\n}));\nreturn msg;",
+        "outputs": 1,
+        "x": 660,
+        "y": 440,
+        "wires": [
+            [
+                "csv_node"
+            ]
+        ]
+    },
+    {
+        "id": "postgres_export_csv",
+        "type": "postgresql",
+        "z": "a0f18e1a9e9e55cd",
+        "name": "Leer últimas 20 para CSV",
+        "query": "SELECT * FROM lecturas ORDER BY timestamp DESC LIMIT 20;",
+        "postgreSQLConfig": "1af1bd18720f12fe",
+        "split": false,
+        "rowsPerMsg": "",
+        "outputs": 1,
+        "x": 430,
+        "y": 440,
+        "wires": [
+            [
+                "format_csv"
+            ]
+        ]
+    },
+    {
+        "id": "62bbbca239ca7d17",
+        "type": "mqtt in",
+        "z": "a0f18e1a9e9e55cd",
+        "name": "Lectura IA (invernadero/alerta)",
+        "topic": "invernadero/alerta",
+        "qos": "0",
+        "datatype": "auto",
+        "broker": "mqtt_broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 180,
+        "y": 520,
+        "wires": [
+            [
+                "f8e3668372ac935d"
+            ]
+        ]
+    },
+    {
+        "id": "f8e3668372ac935d",
+        "type": "json",
+        "z": "a0f18e1a9e9e55cd",
+        "name": "Convertir a JSON",
+        "property": "payload",
+        "action": "",
+        "pretty": false,
+        "x": 370,
+        "y": 580,
+        "wires": [
+            [
+                "d8555ca5979f6f8e"
+            ]
+        ]
+    },
+    {
+        "id": "d8555ca5979f6f8e",
+        "type": "function",
+        "z": "a0f18e1a9e9e55cd",
+        "name": "Mensaje para Telegram",
+        "func": "let alerta = msg.payload;\nmsg.payload = {\n    chatId: 5417768814, // <-- Chat ID\n    type: \"message\",\n    content: `🌱 *Invernadero Inteligente*\n\n📌 *Riesgo:* ${alerta.riesgo}\n📊 *Anomalías:* ${alerta.anomalias}\n🌡️ *Temperatura:* ${alerta.ultima_lectura.temperatura}°C\n💧 *Humedad:* ${alerta.ultima_lectura.humedad}%\n🌱 *Humedad suelo:* ${alerta.ultima_lectura.humedad_suelo}%\n🌍 *CO₂:* ${alerta.ultima_lectura.co2} ppm\n🚨 *Alertas:* ${alerta.alertas_agricolas.join(\", \")}`\n};\nreturn msg;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 590,
+        "y": 580,
+        "wires": [
+            [
+                "4ccf37f4f7d23661"
+            ]
+        ]
+    },
+    {
+        "id": "4ccf37f4f7d23661",
+        "type": "telegram sender",
+        "z": "a0f18e1a9e9e55cd",
+        "name": "Enviar por Telegram",
+        "bot": "9bc2e272792cdfb5",
+        "haserroroutput": false,
+        "outputs": 1,
+        "x": 820,
+        "y": 580,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "mqtt_broker",
+        "type": "mqtt-broker",
+        "name": "Mosquitto",
+        "broker": "192.168.1.19",
+        "port": "1883",
+        "clientid": "NodeRED",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "1af1bd18720f12fe",
+        "type": "postgreSQLConfig",
+        "name": "PostgreSQL_Local",
+        "host": "127.0.0.1",
+        "hostFieldType": "str",
+        "port": 5432,
+        "portFieldType": "num",
+        "database": "invernadero",
+        "databaseFieldType": "str",
+        "ssl": "false",
+        "sslFieldType": "bool",
+        "applicationName": "NodeRED_Invernadero",
+        "applicationNameType": "str",
+        "max": 10,
+        "maxFieldType": "num",
+        "idle": "30000",
+        "idleFieldType": "num",
+        "connectionTimeout": 10000,
+        "connectionTimeoutFieldType": "num",
+        "user": "postgres",
+        "userFieldType": "str",
+        "password": "0570",
+        "passwordFieldType": "str"
+    },
+    {
+        "id": "dashboard_group1",
+        "type": "ui_group",
+        "name": "Sensores Ambientales",
+        "tab": "dashboard_tab1",
+        "order": 1,
+        "disp": true,
+        "width": "12",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "dashboard_group2",
+        "type": "ui_group",
+        "name": "Ultimos 20 registros leidos",
+        "tab": "dashboard_tab2",
+        "order": 1,
+        "disp": true,
+        "width": "12",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "9bc2e272792cdfb5",
+        "type": "telegram bot",
+        "botname": "MiBotInvernadero",
+        "usernames": "",
+        "chatids": "",
+        "baseapiurl": "",
+        "testenvironment": false,
+        "updatemode": "polling",
+        "pollinterval": "300",
+        "usesocks": false,
+        "sockshost": "",
+        "socksport": "0",
+        "socksusername": "anonymous",
+        "sockspassword": "",
+        "bothost": "",
+        "botpath": "",
+        "localbothost": "",
+        "localbotport": "",
+        "publicbotport": "",
+        "privatekey": "",
+        "certificate": "",
+        "useselfsignedcertificate": false,
+        "sslterminated": false,
+        "verboselogging": false
+    },
+    {
+        "id": "dashboard_tab1",
+        "type": "ui_tab",
+        "name": "Dashboard",
+        "icon": "dashboard",
+        "order": 1
+    },
+    {
+        "id": "dashboard_tab2",
+        "type": "ui_tab",
+        "name": "Datos en tabla",
+        "icon": "table_chart",
+        "order": 2
+    },
+    {
+        "id": "37f5105eaa28d460",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-contrib-postgresql": "0.14.2",
+            "node-red-dashboard": "3.6.6",
+            "node-red-node-ui-table": "0.4.5",
+            "node-red-contrib-telegrambot": "16.3.3"
+        }
+    }
+]

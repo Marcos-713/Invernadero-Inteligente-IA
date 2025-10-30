@@ -1,0 +1,7 @@
+json
+pandas
+numpy
+scikit-learn
+psycopg2
+paho-mqtt
+warnings

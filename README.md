@@ -1,2 +1,2 @@
-# Invernadero-Inteligente-IA
-Archivos necesarios para correr el prototipo final en pc local
+# 🌱 Invernadero Inteligente con IA
+Repositorio oficial del proyecto de tesis desarrollado por Marcos Adrián Godoy López.
